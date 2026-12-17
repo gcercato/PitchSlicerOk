@@ -185,10 +185,13 @@ int main()
         render (q, 8192, { { 0, MidiMessage::noteOn (1, 36, (uint8) 100) }, { 2000, MidiMessage::noteOn (1, 37, (uint8) 100) } });
         CHECK (q.activeVoiceCount() == 1, "choke on (default): a new chop stops the previous one");
 
-        setParam (q, "keyMode", 1); // gate
         render (q, 30000);
         auto out = render (q, 20000, { { 0, MidiMessage::noteOn (1, 36, (uint8) 100) }, { 5000, MidiMessage::noteOff (1, 36) } });
-        CHECK (soundEnd (out) < 6500, "gate: letting go of the key stops the chop");
+        CHECK (soundEnd (out) < 6500, "Follow MIDI (default): the chop stops when the note ends, like the generator");
+        setParam (q, "keyMode", 1); // full slice
+        render (q, 30000);
+        out = render (q, 30000, { { 0, MidiMessage::noteOn (1, 36, (uint8) 100) }, { 5000, MidiMessage::noteOff (1, 36) } });
+        CHECK (soundEnd (out) > 20000, "Full slice: the chop plays to the end of the slice");
     }
 
     std::cout << "\nWarp\n";
@@ -379,6 +382,52 @@ int main()
         for (int i = 0; i < out.getNumSamples() && first < 0; ++i) if (std::abs (out.getSample (0, i)) > 0.001f) first = i;
         const int expected = (int) (SR * 0.125 * 1.5); // step 2 of 1/16 at 120 BPM, pushed half a step
         CHECK (std::abs (first - expected) < 300, "swing pushes offbeat steps later (" + String (first) + " vs " + String (expected) + ")");
+    }
+
+    std::cout << "\nDragged MIDI sounds like the generator\n";
+    {
+        auto setup = [&] (PitchSlicerProcessor& p)
+        {
+            p.prepareToPlay (SR, 512);
+            p.loadBuffer (sampleBuf, SR, "test");
+            p.editPattern ([] (Pattern& pat)
+            {
+                Generator::add (pat, 0, 0); Generator::add (pat, 3, 2); Generator::setLength (pat, 3, 2);
+                Generator::add (pat, 6, 1); Generator::add (pat, 11, 4); Generator::add (pat, 14, 3);
+                return true;
+            });
+        };
+        const int barLen = (int) (SR * 2.0);
+
+        PitchSlicerProcessor gen;
+        setup (gen);
+        FakePlayHead ph;
+        gen.setPlayHead (&ph);
+        setParam (gen, "genPlay", 1);
+        auto a = render (gen, barLen, {}, &ph);
+
+        PitchSlicerProcessor clip;
+        setup (clip);
+        auto midiFile = File::getSpecialLocation (File::tempDirectory).getChildFile ("ps_compare.mid");
+        clip.writeMidiFile (midiFile);
+        MidiFile mf;
+        FileInputStream in (midiFile);
+        mf.readFrom (in);
+        std::vector<std::pair<int, MidiMessage>> events;
+        for (auto* e : *mf.getTrack (0))
+            if (e->message.isNoteOnOrOff())
+                events.push_back ({ (int) std::lround (e->message.getTimeStamp() * SR * 0.5 / 960.0), e->message });
+        auto b = render (clip, barLen, events);
+
+        double diff = 0.0, total = 0.0;
+        for (int i = 0; i < barLen; ++i)
+        {
+            const double d = a.getSample (0, i) - b.getSample (0, i);
+            diff += d * d;
+            total += (double) a.getSample (0, i) * a.getSample (0, i);
+        }
+        const double ratio = std::sqrt (diff / std::max (1e-12, total));
+        CHECK (total > 1.0 && ratio < 0.05, "same chops, same lengths, same timing (difference " + String (ratio * 100.0, 2) + "%)");
     }
 
     std::cout << "\nMIDI drag-out and saving\n";
