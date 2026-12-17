@@ -1,0 +1,53 @@
+name: Build Mac plugin
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (Apple Silicon + Intel)
+        run: >
+          cmake -B build -G Xcode
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          -DPS_BUILD_TESTS=ON
+
+      - name: Build AU, VST3 and standalone app
+        run: cmake --build build --config Release --target PitchSlicer_AU PitchSlicer_VST3 PitchSlicer_Standalone PitchSlicerTests -- -quiet
+
+      - name: Run tests
+        run: ./build/PitchSlicerTests_artefacts/Release/PitchSlicerTests
+
+      - name: Sign for local use
+        run: |
+          A=build/PitchSlicer_artefacts/Release
+          codesign --force --deep --sign - "$A/AU/PitchSlicer.component"
+          codesign --force --deep --sign - "$A/VST3/PitchSlicer.vst3"
+          codesign --force --deep --sign - "$A/Standalone/PitchSlicer.app"
+
+      - name: Check the AU with Apple's validator
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/PitchSlicer_artefacts/Release/AU/PitchSlicer.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -v aumu Psl1 Pslr
+
+      - name: Package
+        run: |
+          A=build/PitchSlicer_artefacts/Release
+          mkdir -p dist/PitchSlicer
+          cp -R "$A/AU/PitchSlicer.component" "$A/VST3/PitchSlicer.vst3" "$A/Standalone/PitchSlicer.app" dist/PitchSlicer/
+          cp INSTALL-MAC.txt dist/PitchSlicer/
+          cd dist && ditto -c -k --keepParent PitchSlicer PitchSlicer-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PitchSlicer-mac
+          path: dist/PitchSlicer-mac.zip
