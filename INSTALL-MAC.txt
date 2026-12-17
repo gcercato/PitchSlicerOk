@@ -1,0 +1,22 @@
+PitchSlicer for Mac: installing
+================================
+
+1. Copy the plugin files
+   - PitchSlicer.component  ->  ~/Library/Audio/Plug-Ins/Components/
+   - PitchSlicer.vst3       ->  ~/Library/Audio/Plug-Ins/VST3/
+   (In Finder, press Cmd+Shift+G and paste the folder path to get there.)
+
+2. Allow the plugin to open (one time)
+   The plugin isn't signed with a paid Apple developer certificate, so macOS
+   blocks it at first. Open Terminal and paste these two lines:
+
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/PitchSlicer.component
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/PitchSlicer.vst3
+
+3. In Ableton Live
+   Settings > Plug-Ins: turn on "Use Audio Units v2" and/or "Use VST3 Plug-In
+   System Folders", then press Rescan. PitchSlicer appears under Plug-Ins in the
+   browser. Drag it onto a MIDI track.
+   Use either the AU or the VST3, not both on the same track.
+
+PitchSlicer.app is a standalone version you can open without Ableton.
