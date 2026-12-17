@@ -25,7 +25,7 @@ If the Actions tab shows no build, the `.github` folder didn't upload. Click **A
 **Playing**
 - C1 plays slice 1, C#1 slice 2, and so on (up to 64 slices).
 - **Choke** (on by default): one chop at a time; a new one cuts the previous with a short fade.
-- **Note length**: **Follow MIDI** (default) stops each chop when its note ends, so dragged-out clips sound exactly like the generator. **Full slice** always plays the chop to the end of its slice.
+- **Trigger** plays the whole chop; **Gate** plays it only while the key is held.
 
 **Each slice** (select it first)
 - **Pitch** −24 to +24 semitones. With **Warp** off, pitch also changes speed (classic chop sound). With Warp on, pitch and speed are separate, and **1/2x / 2x** change the speed. Warp is rendered in the background, so it adds no latency.

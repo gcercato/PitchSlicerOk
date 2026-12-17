@@ -33,7 +33,6 @@ PitchSlicerEditor::PitchSlicerEditor (PitchSlicerProcessor& p)
 
     setupCombo (sliceModeBox, "sliceMode", sliceModeAtt);
     setupCombo (keyModeBox, "keyMode", keyModeAtt);
-    keyModeBox.setTooltip ("Follow MIDI: a chop stops when its note ends, like the generator. Full slice: every chop plays to the end of its slice.");
 
     sensSlider.setSliderStyle (Slider::LinearHorizontal);
     sensSlider.setTextBoxStyle (Slider::NoTextBox, false, 0, 0);
@@ -432,11 +431,11 @@ void PitchSlicerEditor::resized()
         volumeSlider.setBounds (vol.withTrimmedBottom (2).withSizeKeepingCentre (36, 36));
         volumeLabel.setBounds (right.removeFromRight (48));
         right.removeFromRight (8);
-        keyModeBox.setBounds (right.removeFromRight (110).reduced (0, 7));
+        keyModeBox.setBounds (right.removeFromRight (90).reduced (0, 7));
         right.removeFromRight (8);
         chokeButton.setBounds (right.removeFromRight (66).reduced (0, 6));
         right.removeFromRight (14);
-        sensSlider.setBounds (right.removeFromRight (70).reduced (0, 6));
+        sensSlider.setBounds (right.removeFromRight (90).reduced (0, 6));
         sensLabel.setBounds (right.removeFromRight (70));
         right.removeFromRight (6);
         sliceModeBox.setBounds (right.removeFromRight (118).reduced (0, 7));

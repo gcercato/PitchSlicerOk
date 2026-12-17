@@ -17,7 +17,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
                                                    StringArray { "Transients", "Equal 4", "Equal 8", "Equal 16", "Equal 32" }, 0));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "sensitivity", 1 }, "Sensitivity", NormalisableRange<float> (0.0f, 1.0f), 0.5f, pct));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "choke", 1 }, "Choke", true));
-    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "keyMode", 1 }, "Note length", StringArray { "Follow MIDI", "Full slice" }, 0));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "keyMode", 1 }, "Keys", StringArray { "Trigger", "Gate" }, 0));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "genPlay", 1 }, "Generator play", false));
     l.add (std::make_unique<AudioParameterChoice> (ParameterID { "style", 1 }, "Style",
                                                    StringArray { "Free", "House", "Techno", "EDM", "UK garage" }, 1));
@@ -730,7 +730,7 @@ void PitchSlicerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     buffer.clear();
     events.clear();
 
-    const bool gate = pKeyMode->load() < 0.5f; // 0 = follow MIDI note length, 1 = always play the full slice
+    const bool gate = pKeyMode->load() > 0.5f;
 
     for (const auto meta : midi)
     {
@@ -809,10 +809,7 @@ void PitchSlicerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
                 e.offset = juce::jlimit (0, n - 1, (int) ((t - ppq0) * samplesPerPpq));
                 e.value = st.slice;
                 e.velocity = 100.0f / 127.0f;
-                // end where the step after the chop starts, swing included (same as the dragged-out MIDI)
-                const auto kEnd = k + st.length;
-                const double tEnd = kEnd * stepPpq + ((((kEnd % 2) + 2) % 2 == 1) ? swingPpq : 0.0);
-                e.lengthSamples = std::max (1, (int) ((tEnd - t) * samplesPerPpq));
+                e.lengthSamples = std::max (1, (int) (st.length * stepPpq * samplesPerPpq));
                 events.push_back (e);
             }
         }
